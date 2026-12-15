@@ -1,0 +1,34 @@
+name: Deploy
+on:
+  push:
+    branches:
+      - "main"
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: go test ./...
+  deploy:
+    # The only release path: DeployHero's own push deploys are paused for
+    # this project, so a commit that fails the tests starts no rollout.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy with DeployHero
+        id: deployhero
+        uses: deployheroio/deploy-action@v1
+        with:
+          project: "mcp-deploy-demo"
+          host: "https://console.deployhero.cloud"
+      - name: Record the rollout
+        run: |
+          echo "status=${{ steps.deployhero.outputs.status }} rollout=${{ steps.deployhero.outputs.rollout-id }} url=${{ steps.deployhero.outputs.url }}"
